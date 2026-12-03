@@ -7,7 +7,7 @@ const now = Date.parse('2026-11-22T13:00:00Z');
 const files = new Map(), sent = [], logs = [];
 let denied = false, storageFailed = false;
 const ctx = vm.createContext({module: {exports: {}}, Date, Intl,
-  console: {log: text => logs.push(text)}, Script: {name: () => 'Чернівці Світло'},
+  console: {log: text => logs.push(text)}, Script: {name: () => 'Фаза'},
   FileManager: {local: () => ({documentsDirectory: () => '/cache', joinPath: (a,b) => `${a}/${b}`,
     fileExists: p => files.has(p), readString: p => files.get(p), writeString: (p,s) => {
       if (storageFailed) throw Error('Disk full');

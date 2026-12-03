@@ -1,7 +1,7 @@
 <resources>
-    <string name="app_name">Чернівці Світло</string>
-    <string name="ring_widget">Чернівці · Кільце</string>
-    <string name="wide_widget">Чернівці · Графік</string>
+    <string name="app_name">Фаза</string>
+    <string name="ring_widget">Фаза · Кільце</string>
+    <string name="wide_widget">Фаза · Графік</string>
     <string name="ring_description">Добове кільце і найближчий інтервал для вибраної групи</string>
     <string name="wide_description">Графік на сьогодні й завтра для вибраної групи</string>
     <string name="loading">Завантаження графіка…</string>

@@ -5,9 +5,9 @@ import android.content.SharedPreferences;
 import android.util.Log;
 
 final class DesignStore {
-    private static final String URL = "https://raw.githubusercontent.com/andpzk/chernivtsi-widget/android-design-v1/android/design.properties";
+    private static final String URL = "https://raw.githubusercontent.com/andpzk/faza/android-design-v1/android/design.properties";
     private static final String KEY = "validated_design";
-    private static final String COPY_URL = "https://raw.githubusercontent.com/andpzk/chernivtsi-widget/main/android/notifications.properties";
+    private static final String COPY_URL = "https://raw.githubusercontent.com/andpzk/faza/main/android/notifications.properties";
     private static final String COPY_KEY = "validated_notifications";
     private final Context context;
     private final SharedPreferences prefs;

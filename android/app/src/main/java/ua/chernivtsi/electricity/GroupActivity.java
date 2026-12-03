@@ -36,7 +36,7 @@ public final class GroupActivity extends Activity {
 
     private void showMenu() {
         new AlertDialog.Builder(this)
-                .setTitle("Чернівці · група " + selected)
+                .setTitle(getString(R.string.app_name) + " · група " + selected)
                 .setItems(new String[]{"Оновити графік", "Змінити групу"}, (dialog, item) -> {
                     if (item == 0) apply();
                     else chooseGroup();

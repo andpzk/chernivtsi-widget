@@ -12,7 +12,8 @@ public final class ScheduleCheck {
         NotificationCopy copy = NotificationCopy.parse(bundled);
         String published = Files.readString(Path.of("android/notifications.properties"));
         assert bundled.equals(published) || copy.updated(published) != copy : "Check template revision and placeholders";
-        String changed = bundled.replace("revision=1", "revision=2").replace("Група {0} · зміна графіка", "Зміни · {0}");
+        String changed = bundled.replace("revision=" + copy.revision, "revision=" + (copy.revision + 1))
+                .replace("Група {0} · зміна графіка", "Зміни · {0}");
         NotificationCopy nextCopy = copy.updated(changed);
         assert nextCopy.text("groupTitle", "12").equals("Зміни · 12");
         assert nextCopy.updated(bundled) == nextCopy;

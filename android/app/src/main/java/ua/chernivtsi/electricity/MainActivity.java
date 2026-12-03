@@ -26,7 +26,7 @@ public final class MainActivity extends Activity {
         page.setPadding(dp(24), dp(32), dp(24), dp(24));
         scroll.addView(page);
         setContentView(scroll);
-        add(page, "Чернівці Світло", 28, true, 16);
+        add(page, getString(R.string.app_name), 28, true, 16);
         Button update = new Button(this);
         update.setVisibility(android.view.View.GONE);
         page.addView(update);
@@ -39,7 +39,7 @@ public final class MainActivity extends Activity {
                 update.setOnClickListener(v -> startActivity(ReleaseUpdates.download(version)));
             });
         }, "release-check").start();
-        add(page, "Затисніть порожнє місце на головному екрані та відкрийте меню «Віджети». Знайдіть «Чернівці Світло», виберіть кільце або широкий графік і вкажіть свою групу.", 16, false, 16);
+        add(page, "Затисніть порожнє місце на головному екрані та відкрийте меню «Віджети». Знайдіть «Фаза», виберіть кільце або широкий графік і вкажіть свою групу.", 16, false, 16);
         add(page, "Торкніться віджета, щоб оновити графік або змінити його групу.", 16, false, 22);
         add(page, "Зелений — є світло\nЧервоний — відключення\nЖовтий — можливе заживлення\nСірий — немає даних", 15, false, 16);
         add(page, "Віджет показує плановий графік Чернівціобленерго за київським часом.", 14, false, 0);

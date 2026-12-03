@@ -16,15 +16,15 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 final class ReleaseUpdates {
-    private static final String REPO = "andpzk/chernivtsi-widget";
-    private static final String API = "https://api.github.com/repos/" + REPO + "/releases/latest";
+    private static final String REPO = "andpzk/faza";
+    private static final String API = "https://api.github.com/repositories/1449624899/releases/latest";
     private static final String CHANNEL = "app_updates";
     private static final int NOTICE = 100;
     private static final long HOUR = 3_600_000L;
 
     static Intent download(String version) {
         return new Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/" + REPO
-                + "/releases/download/android-v" + version + "/Chernivtsi-Svitlo.apk"));
+                + "/releases/download/android-v" + version + "/Faza.apk"));
     }
 
     // Compare numeric components so 1.10 follows 1.9, and 1.8.0 equals 1.8.

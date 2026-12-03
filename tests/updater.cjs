@@ -32,8 +32,8 @@ async function run(files, {remote=release('one'),offline=false,status=200,apiSta
     UUID:{string:()=>`00000000-0000-0000-0000-${String(++serial).padStart(12,'0')}`},
     Request:class {
       constructor(url){urls.push(url);this.api=url.startsWith('https://api.github.com/');this.response={statusCode:this.api?apiStatus:status};
-        if(this.api) assert.match(url,/^https:\/\/api\.github\.com\/repos\/andpzk\/chernivtsi-widget\/commits\?sha=main&per_page=1&check=[0-9a-f-]{36}$/);
-        else {assert.equal(url,`https://raw.githubusercontent.com/andpzk/chernivtsi-widget/${sha}/widget.js`);requests++;}
+        if(this.api) assert.match(url,/^https:\/\/api\.github\.com\/repositories\/1449624899\/commits\?sha=main&per_page=1&check=[0-9a-f-]{36}$/);
+        else {assert.equal(url,`https://raw.githubusercontent.com/andpzk/faza/${sha}/widget.js`);requests++;}
       }
       async loadJSON(){assert.ok(this.api);if(offline)throw Error('Offline');return [{sha}];}
       async loadString(){assert.ok(!this.api);if(offline)throw Error('Offline');return remote;}
@@ -41,7 +41,7 @@ async function run(files, {remote=release('one'),offline=false,status=200,apiSta
     ListWidget:class {constructor(){this.texts=[];}setPadding(){}addSpacer(){}addText(t){this.texts.push(t);return {};}async presentMedium(){}},
     Color:class {static dynamic(a,b){return {a,b};}},Font:{systemFont(){},semiboldSystemFont(){}},
     config:{runsInApp:app,runsInWidget:!app},args:{widgetParameter:group},
-    Script:{name:()=> 'Чернівці Світло',setWidget:w=>widget=w,complete:()=>finished=true}
+    Script:{name:()=> 'Фаза',setWidget:w=>widget=w,complete:()=>finished=true}
   };
   const context=vm.createContext(sandbox);
   sandbox.importModule=p=>{imports++;return vm.runInContext(`(function(module){${fm.readString(p)}\nreturn module.exports;})({exports:{}})`,context);};
@@ -65,7 +65,7 @@ async function run(files, {remote=release('one'),offline=false,status=200,apiSta
   const manualURL=result.urls[0];
   result=await run(files,{now:start+120000,app:true,remote:release('two'),sha:'b'.repeat(40)});
   assert.notEqual(result.urls[0],manualURL,'Each manual check must use a fresh API URL');
-  assert.equal(result.urls[1],`https://raw.githubusercontent.com/andpzk/chernivtsi-widget/${'b'.repeat(40)}/widget.js`);
+  assert.equal(result.urls[1],`https://raw.githubusercontent.com/andpzk/faza/${'b'.repeat(40)}/widget.js`);
   const second=JSON.parse(files.get(statePath)).current;
   for(const options of [{apiStatus:403},{apiStatus:429},{sha:'main'},{sha:'../main'}]) {
     result=await run(files,{...options,app:true,remote:release('bad')});
