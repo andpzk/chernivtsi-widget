@@ -1,6 +1,8 @@
-# Чернівці — графік світла на iPhone та Android
+# Чернівці — графік світла для iPhone, Android і Windows
 
-**Android:** [встановлення та збірка](android/README.md). Доступні кільце й широкий графік на сьогодні та завтра. Групу можна вибрати окремо для кожного віджета.
+- **Windows 11:** [завантажити Фазу (Faza.exe)](https://github.com/andpzk/chernivtsi-widget/releases/download/windows-v1.0.0/Faza.exe) · [інструкція](windows/README.md).
+- **Android:** [завантажити APK](https://github.com/andpzk/chernivtsi-widget/releases/latest/download/Chernivtsi-Svitlo.apk) · [інструкція](android/README.md).
+- **iPhone:** [встановити віджет у Scriptable](#встановити-один-раз).
 
 ## iPhone
 
