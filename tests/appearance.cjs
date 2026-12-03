@@ -55,7 +55,7 @@ async function render(width, state = 'off', group = '12', family = 'medium', tom
     LinearGradient:class {},Font:{systemFont:size=>({size}),semiboldSystemFont:size=>({size})},
     DateFormatter:class {useNoDateStyle(){}useShortTimeStyle(){}string(d){return format12 ? `${d.getHours()%12||12}:${String(d.getMinutes()).padStart(2,'0')} ${d.getHours()<12?"AM":"PM"}` : `${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;}},
     Device:{screenSize(){if(!screenWidth)throw Error("No screen API");return {width:screenWidth,height:956};},isUsingDarkAppearance(){throw Error('Unavailable in widgets');}},SFSymbol:{named:name=>missingSymbol?null:({image:{symbol:name}})},
-    config:{runsInApp:false,runsInWidget:true,widgetFamily:family},args:{widgetParameter:group},Script:{name:()=> 'Чернівці Світло'},
+    config:{runsInApp:false,runsInWidget:true,widgetFamily:family},args:{widgetParameter:group},Script:{name:()=> 'Фаза'},
     Request:class {async loadString(){throw Error('Offline test');}},
     FileManager:{local:()=>({documentsDirectory:()=>'/cache',joinPath:(a,b)=>a+'/'+b,fileExists:()=>true,readString:()=>JSON.stringify(cache),writeString(){}})}
   });
@@ -94,7 +94,7 @@ async function render(width, state = 'off', group = '12', family = 'medium', tom
     const size=({320:141,393:158,440:530/3})[screenWidth];
     assert.deepEqual({...surface.backgroundImage.size},{width:size,height:size},'Use the square glass surface');
     assert.ok(host.backgroundGradient.colors.every(c=>c.light&&c.dark));
-    const groupLabel=`Чернівці · ${group==='12'?'12':'?'}`;
+    const groupLabel=`Фаза · ${group==='12'?'12':'?'}`;
     if(group!=='12') {
       assert.equal(texts[0].text,groupLabel);
       assert.equal(texts.find(t=>t.text==='Вкажіть групу від 1 до 12').lineLimit,2);
@@ -223,7 +223,7 @@ async function render(width, state = 'off', group = '12', family = 'medium', tom
   if(clearEvening){
     assert.equal(texts.find(t=>t.text==='Без відключень').font.size,26);
     assert.equal(texts.find(t=>t.text==='До кінця дня').font.size,11);
-    assert.equal(texts.find(t=>t.text==='Чернівці').font.size,14);
+    assert.equal(texts.find(t=>t.text==='Фаза').font.size,14);
   }
   assert.ok(!texts.some(t=>/\u0434\u0430\u0432\u043d\u0456|\u0414\u0410\u0412\u041d\u0406|\u0417\u0411\u0415\u0420\u0415\u0416\u0415\u041d\u041e|\u0420\u0435\u0437\u0435\u0440\u0432:/.test(t.text)),'Technical cache/source-age labels stay hidden');
   assert.ok(surface.vertical);

@@ -1,7 +1,8 @@
-// Install once in Scriptable. Future widget code comes from andpzk/chernivtsi-widget.
+// Install once in Scriptable. Future Faza updates come from andpzk/faza.
 // Each widget's Parameter (1–12) overrides the group below.
 const LOCAL_SETTINGS = {group: 12};
-const REPOSITORY = "andpzk/chernivtsi-widget";
+const REPOSITORY = "andpzk/faza";
+const REPOSITORY_API = "https://api.github.com/repositories/1449624899";
 const CHECK_INTERVAL = 60 * 60 * 1000;
 
 async function loadWidget() {
@@ -50,7 +51,7 @@ async function loadWidget() {
     let candidate = null;
     try {
       // Resolve main first: GitHub Raw can serve stale branch content even with no-cache.
-      const latest = new Request(`https://api.github.com/repos/${REPOSITORY}/commits?sha=main&per_page=1&check=${UUID.string()}`);
+      const latest = new Request(`${REPOSITORY_API}/commits?sha=main&per_page=1&check=${UUID.string()}`);
       latest.timeoutInterval = 5;
       latest.headers = {"Accept": "application/vnd.github+json", "Cache-Control": "no-cache"};
       const commits = await latest.loadJSON();

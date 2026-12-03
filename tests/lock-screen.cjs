@@ -167,7 +167,7 @@ assert.equal(ctx.lockScreenTarget({...sample.data,cells:Array(48).fill('unknown'
 const onGap=cells.slice();onGap[37]='unknown';
 assert.equal(ctx.lockScreenTarget({...sample.data,cells:onGap},ctx.kyivTimestamp('2026-11-07','18:00')),null,'No cutoff prediction across unknown data');
 const errorView=render({kind:'empty'});
-assert.ok(errorView.texts.includes('Чернівці'));
+assert.ok(errorView.texts.includes('Фаза'));
 assert.ok(!errorView.texts.some(t=>t.includes('12')));
 assert.equal(ctx.lockScreenAxis(-60),'23');
 assert.equal(ctx.lockScreenAxis(1440),'00');
