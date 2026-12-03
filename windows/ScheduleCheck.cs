@@ -16,6 +16,48 @@ internal static class ScheduleCheck
         return new ScheduleDay(date, cells, date, "Тест");
     }
 
+    private static void CheckUpdates()
+    {
+        var json = new JavaScriptSerializer();
+        var installed = new Version("1.0.1");
+        Func<string, string, string, bool, bool, object> makeRelease = (tag, host, digest, draft, prerelease) => new
+        {
+            tag_name = tag, draft = draft, prerelease = prerelease,
+            assets = new[] { new { name = "Faza.exe", size = 64000, state = "uploaded", digest = digest,
+                browser_download_url = host + "/andpzk/faza/releases/download/" + tag + "/Faza.exe" } }
+        };
+        var github = "https://github.com";
+        var sha = "sha256:" + new string('a', 64);
+        var releases = json.Serialize(new[]
+        {
+            makeRelease("android-v9.9.9", github, sha, false, false),
+            makeRelease("windows-v1.0.9", github, sha, false, false),
+            makeRelease("windows-v1.0.10", github, sha, false, false),
+            makeRelease("windows-v9.9.9", github, sha, false, true),
+            makeRelease("windows-v9.9.8", github, sha, true, false),
+            makeRelease("windows-v9.9.7", "https://example.org", sha, false, false),
+            makeRelease("windows-v9.9.6", github, "", false, false)
+        });
+        var update = WindowsUpdate.Find(releases, installed);
+        Check(update != null && update.Version.ToString() == "1.0.10", "Windows updater picks the newest verified stable Windows release");
+        Check(WindowsUpdate.Find(releases, new Version("1.0.10")) == null, "Windows updater rejects same-version and downgrade releases");
+        Check(WindowsUpdate.IsAssetRedirect(new Uri("https://release-assets.githubusercontent.com/example")) &&
+            !WindowsUpdate.IsAssetRedirect(new Uri("http://release-assets.githubusercontent.com/example")) &&
+            !WindowsUpdate.IsAssetRedirect(new Uri("https://release-assets.githubusercontent.com.example.org/example")),
+            "Windows updater restricts asset redirects to the GitHub HTTPS CDN");
+
+        var token = Guid.NewGuid();
+        var toast = new System.Xml.XmlDocument();
+        toast.LoadXml(UpdateToast.Payload(new Version("1.0.3"), token));
+        var button = (System.Xml.XmlElement)toast.SelectSingleNode("/toast/actions/action");
+        var argument = button.GetAttribute("arguments");
+        Check(button.GetAttribute("content") == "Оновити" && button.GetAttribute("activationType") == "foreground" &&
+            UpdateToast.MatchesUpdate(UpdateToast.AppId, argument, token), "Windows toast offers the authorized Update button");
+        Check(!UpdateToast.MatchesUpdate(UpdateToast.AppId, argument, Guid.NewGuid()) &&
+            !UpdateToast.MatchesUpdate("Another.App", argument, token) &&
+            !UpdateToast.MatchesUpdate(UpdateToast.AppId, "open", token), "Windows toast rejects stale and unrelated update activations");
+    }
+
     private static void CheckRegionalSnapshot(string path)
     {
         var data = File.ReadAllText(path);
@@ -24,7 +66,7 @@ internal static class ScheduleCheck
         int emergencies = 0;
         foreach (var region in RegionProfile.All)
         {
-            if (region == RegionProfile.Chernivtsi) continue;
+            if (region == RegionProfile.Chernivtsi || region == RegionProfile.Vinnytsia) continue;
             bool emergency = false;
             foreach (var group in region.Groups)
             {
@@ -179,7 +221,33 @@ internal static class ScheduleCheck
         Check(Schedule.ParseRegional(regional, RegionSelection.Parse("kyiv:1"), date)[0] == null &&
             Schedule.ParseRegional(regional, city, date.AddDays(1))[0] == null &&
             Schedule.Find(cityDays, Schedule.Kyiv(now).AddHours(2), 0) == null, "missing, old and expired regional data remain unknown");
+        var vinnytsia = RegionSelection.Parse("vinnytsia:1.1");
+        Check(vinnytsia != null && vinnytsia.Region.Name == "Вінницька область" && vinnytsia.Region.Groups.Length == 12 &&
+            RegionSelection.Parse("vinnytsia:6.2") != null &&
+            RegionSelection.Parse("vinnytsia:7.1") == null, "Vinnytsia has all twelve valid subgroups");
+        var vinnytsiaFeed = json.Serialize(new
+        {
+            at = now.ToString("o"),
+            @operator = new { id = "vinnytsiaoblenergo", updated_at = now.AddMinutes(-3).ToString("o"), stale = false },
+            group = new
+            {
+                group = "1.1", @class = "planned", plan_status = "applies",
+                today = new[] { new { start = "2026-11-06T16:00:00+02:00", end = "2026-11-06T18:30:00+02:00", kind = "off" } },
+                tomorrow = new object[0]
+            }
+        });
+        var vnDays = Schedule.ParseVinnytsia(vinnytsiaFeed, vinnytsia.Group, now);
+        Check(vnDays[0] != null && vnDays[0].Cells == new string('+', 32) + "-----" + new string('+', 11) && vnDays[1] == null,
+            "Vinnytsia maps half-hour outages and leaves an unpublished tomorrow empty");
+        Check(Schedule.ParseVinnytsia(vinnytsiaFeed, "1.2", now)[0] == null &&
+            Schedule.ParseVinnytsia(vinnytsiaFeed, "1.1", now.AddMinutes(45))[0] == null &&
+            Schedule.Find(vnDays, Schedule.Kyiv(now).AddMinutes(45), 0) == null,
+            "Vinnytsia rejects a different group and expired schedules");
+        Check(Schedule.ParseVinnytsia(vinnytsiaFeed.Replace("planned", "emergency"), "1.1", now)[0].Emergency &&
+            Schedule.ParseVinnytsia(vinnytsiaFeed.Replace("16:00:00", "16:10:00"), "1.1", now)[0] == null,
+            "Vinnytsia respects emergencies and rejects unrepresentable intervals");
         Check(Schedule.Kyiv(new DateTimeOffset(2026, 7, 10, 21, 15, 0, TimeSpan.Zero)).Hour == 0, "Kyiv summer time");
+        CheckUpdates();
         if (args.Length > 1) CheckRegionalSnapshot(args[1]);
     }
 }

@@ -13,14 +13,15 @@ using Timer = System.Windows.Forms.Timer;
 
 [assembly: AssemblyTitle(Widget.AppName)]
 [assembly: AssemblyProduct(Widget.AppName)]
-[assembly: AssemblyVersion("1.0.0.0")]
-[assembly: AssemblyFileVersion("1.0.0.0")]
-[assembly: AssemblyInformationalVersion("1.0.0")]
+[assembly: AssemblyVersion(Widget.AppVersion + ".0")]
+[assembly: AssemblyFileVersion(Widget.AppVersion + ".0")]
+[assembly: AssemblyInformationalVersion(Widget.AppVersion)]
 [assembly: AssemblyDescription("Графік відключень електроенергії")]
 
 internal sealed class Widget : ApplicationContext
 {
     internal const string AppName = "Фаза";
+    internal const string AppVersion = "1.0.4";
     private readonly bool demo;
     private readonly EventWaitHandle showRequest;
     private readonly DateTime demoTime = new DateTime(2026, 11, 23, 15, 48, 0);
@@ -34,10 +35,17 @@ internal sealed class Widget : ApplicationContext
     private readonly Timer timer = new Timer { Interval = 1000 };
     private readonly Flyout panel;
     private readonly ToolStripItem refreshItem;
+    private readonly ToolStripItem updateItem;
+    private readonly UpdateToast updateToast;
     private RegionSelection selection;
     private bool refreshing;
     private DateTime nextRefresh;
     private DateTime refreshDay;
+    private DateTime nextUpdateCheck = DateTime.UtcNow.AddSeconds(3);
+    private WindowsUpdate availableUpdate;
+    private Version announcedUpdate;
+    private bool checkingUpdate;
+    private bool installingUpdate;
 
     [DllImport("user32.dll")]
     private static extern bool SetProcessDPIAware();
@@ -45,6 +53,12 @@ internal sealed class Widget : ApplicationContext
     [STAThread]
     private static void Main(string[] args)
     {
+        if (args.Length > 0 && args[0] == "--apply-update")
+        {
+            var message = WindowsUpdate.Apply(Application.ExecutablePath, args);
+            if (message != null) MessageBox.Show(message, AppName, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return;
+        }
         var demo = Array.IndexOf(args, "--demo") >= 0;
         // Share the single-instance lock with the previous build.
         var name = @"Local\SvitloPoruchWindows" + (demo ? "Demo" : "");
@@ -70,7 +84,14 @@ internal sealed class Widget : ApplicationContext
                         selection = setup.Selection;
                     }
                 }
-                using (var widget = new Widget(demo, signal, selection)) Application.Run(widget);
+                using (var widget = new Widget(demo, signal, selection))
+                {
+                    if (WindowsUpdate.SignalReady(Application.ExecutablePath, args))
+                        widget.tray.ShowBalloonTip(10000, AppName, "Віджет оновлено до версії " + AppVersion + ".", ToolTipIcon.Info);
+                    else
+                        widget.Open(null);
+                    Application.Run(widget);
+                }
             }
             finally { mutex.ReleaseMutex(); }
         }
@@ -106,6 +127,15 @@ internal sealed class Widget : ApplicationContext
 
         menu.Items.Add("Показати графік", null, delegate { Open(null); });
         refreshItem = menu.Items.Add("Оновити графік", null, delegate { Refresh(); });
+        if (!demo)
+        {
+            updateToast = UpdateToast.Register(Application.ExecutablePath);
+            updateItem = menu.Items.Add("Перевірити оновлення", null, delegate
+            {
+                if (availableUpdate == null) CheckForUpdate(true);
+                else InstallUpdate();
+            });
+        }
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Вийти", null, delegate { ExitThread(); });
         tray.ContextMenuStrip = menu;
@@ -117,20 +147,88 @@ internal sealed class Widget : ApplicationContext
         timer.Tick += delegate
         {
             if (showRequest.WaitOne(0)) Open(null);
+            if (updateToast != null)
+            {
+                var action = updateToast.TakeAction();
+                if (action == UpdateToast.ActionRequest.Update) InstallUpdate();
+                else if (action == UpdateToast.ActionRequest.Open) Open(null);
+            }
             var now = Now();
             if (!demo && (DateTime.UtcNow >= nextRefresh || now.Date != refreshDay)) Refresh();
+            if (!demo && DateTime.UtcNow >= nextUpdateCheck) CheckForUpdate(false);
             Render(now);
         };
 
         Render(Now());
         tray.Visible = true;
         refreshItem.Enabled = !demo;
-        Open(null);
         timer.Start();
         Refresh();
     }
 
     private DateTime Now() { return demo ? demoTime + demoClock.Elapsed : Schedule.Kyiv(DateTimeOffset.UtcNow); }
+
+    private async void CheckForUpdate(bool manual)
+    {
+        if (checkingUpdate || installingUpdate) return;
+        checkingUpdate = true;
+        updateItem.Enabled = false;
+        updateItem.Text = "Перевіряємо оновлення…";
+        try
+        {
+            availableUpdate = await WindowsUpdate.Check(new Version(AppVersion));
+            nextUpdateCheck = DateTime.UtcNow.AddDays(1);
+            if (panel.IsDisposed) return;
+            if (availableUpdate != null && !Equals(announcedUpdate, availableUpdate.Version))
+            {
+                announcedUpdate = availableUpdate.Version;
+                if (updateToast == null || !updateToast.Show(availableUpdate.Version))
+                    tray.ShowBalloonTip(10000, AppName + " · доступна версія " + availableUpdate.Version,
+                        "Натисни правою кнопкою на блискавку й обери «Оновити».", ToolTipIcon.Info);
+            }
+            else if (manual && availableUpdate == null)
+                tray.ShowBalloonTip(10000, AppName, "Нових версій для Windows немає.", ToolTipIcon.Info);
+        }
+        catch (Exception error)
+        {
+            if (!WindowsUpdate.IsExpected(error)) throw;
+            nextUpdateCheck = DateTime.UtcNow.AddHours(1);
+            if (manual && !panel.IsDisposed)
+                tray.ShowBalloonTip(10000, AppName, "Не вдалося перевірити оновлення. Спробуй пізніше.", ToolTipIcon.Warning);
+        }
+        finally
+        {
+            checkingUpdate = false;
+            if (!panel.IsDisposed) ShowUpdateAction();
+        }
+    }
+
+    private async void InstallUpdate()
+    {
+        if (checkingUpdate || installingUpdate || availableUpdate == null) return;
+        installingUpdate = true;
+        updateItem.Enabled = false;
+        updateItem.Text = "Завантажуємо оновлення…";
+        try { await availableUpdate.Start(Application.ExecutablePath); }
+        catch (Exception error)
+        {
+            if (!WindowsUpdate.IsExpected(error)) throw;
+            installingUpdate = false;
+            if (!panel.IsDisposed)
+            {
+                ShowUpdateAction();
+                tray.ShowBalloonTip(10000, AppName, "Не вдалося встановити оновлення. Спробуй пізніше.", ToolTipIcon.Warning);
+            }
+            return;
+        }
+        ExitThread();
+    }
+
+    private void ShowUpdateAction()
+    {
+        updateItem.Text = availableUpdate == null ? "Перевірити оновлення" : "Оновити до " + availableUpdate.Version;
+        updateItem.Enabled = true;
+    }
 
     private void Open(Point? trayPosition)
     {
@@ -248,6 +346,7 @@ internal sealed class Widget : ApplicationContext
     {
         if (disposing)
         {
+            if (updateToast != null) updateToast.Dispose();
             timer.Dispose();
             tray.Dispose();
             menu.Dispose();
