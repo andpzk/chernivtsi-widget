@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Package xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:uap3="http://schemas.microsoft.com/appx/manifest/uap/windows10/3"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap uap3 com rescap">
+  <Identity Name="SvitloPoruch.LockScreen" Publisher="CN=Svitlo Poruch Local" Version="0.2.4.0" ProcessorArchitecture="x64" />
+  <Properties>
+    <DisplayName>Фаза</DisplayName>
+    <PublisherDisplayName>Фаза</PublisherDisplayName>
+    <Logo>Assets\Logo50.png</Logo>
+  </Properties>
+  <Resources><Resource Language="uk-UA" /></Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.26100.0" MaxVersionTested="10.0.26200.0" />
+    <PackageDependency Name="Microsoft.WindowsAppRuntime.2" MinVersion="2.5.1.0" Publisher="CN=Microsoft Corporation, O=Microsoft Corporation, L=Redmond, S=Washington, C=US" />
+  </Dependencies>
+  <Applications>
+    <Application Id="Provider" Executable="SvitloLockScreen.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements DisplayName="Фаза" Description="Графік відключень для вибраної групи"
+        Square150x150Logo="Assets\Logo150.png" Square44x44Logo="Assets\Logo44.png" BackgroundColor="transparent" AppListEntry="none" />
+      <Extensions>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="SvitloLockScreen.exe" DisplayName="Фаза">
+              <com:Class Id="5cb4c33c-c895-4cc2-9d12-66dc45d462a2" DisplayName="Фаза" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
+        <uap3:Extension Category="windows.appExtension">
+          <uap3:AppExtension Name="com.microsoft.windows.widgets" Id="SvitloPoruch" DisplayName="Фаза" PublicFolder="Assets">
+            <uap3:Properties>
+              <WidgetProvider>
+                <ProviderIcons><Icon Path="Assets\Logo44.png" /></ProviderIcons>
+                <Activation><CreateInstance ClassId="5cb4c33c-c895-4cc2-9d12-66dc45d462a2" /></Activation>
+                <Definitions>
+                  <Definition Id="SvitloPoruchSmall" DisplayName="Фаза" Description="Графік світла для твоєї групи">
+                    <Capabilities><Capability><Size Name="small" /></Capability></Capabilities>
+                    <ThemeResources>
+                      <Icons><Icon Path="Assets\Logo44.png" /></Icons>
+                      <Screenshots><Screenshot Path="Assets\Preview.png" DisplayAltText="Біла 24-годинна шкала й час наступного інтервалу" /></Screenshots>
+                    </ThemeResources>
+                  </Definition>
+                </Definitions>
+              </WidgetProvider>
+            </uap3:Properties>
+          </uap3:AppExtension>
+        </uap3:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+  <Capabilities><rescap:Capability Name="runFullTrust" /></Capabilities>
+</Package>
