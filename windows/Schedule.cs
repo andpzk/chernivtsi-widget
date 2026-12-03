@@ -41,6 +41,9 @@ internal static class Schedule
     private const string FeedUrl = "https://raw.githubusercontent.com/chaichuk/UA-power-outages-monitor/main/artifacts/chernivtsi.json";
     private const string RegionalUrl = "https://raw.githubusercontent.com/chaichuk/UA-power-outages-monitor/main/artifacts/last-message.json";
     private const string RegionalSource = "UA Power Outages Monitor";
+    private const string VinnytsiaUrl = "https://svitlopulse.andrewboyko.name/api/v1/groups/vinnytsiaoblenergo/";
+    private const string VinnytsiaSource = "SvitloPulse";
+    private const int VinnytsiaFreshMinutes = 45;
     private const string Official = "Чернівціобленерго";
     private const string Fallback = "Резервне джерело";
     // Keep saved groups and reminder history from earlier builds.
@@ -232,6 +235,69 @@ internal static class Schedule
         return new ScheduleDay(date, new string(cells), now, RegionalSource);
     }
 
+    internal static ScheduleDay[] ParseVinnytsia(string json, string group, DateTimeOffset utc)
+    {
+        var root = ReadJson(json);
+        var provider = Get(root, "operator");
+        var plan = Get(root, "group");
+        DateTimeOffset snapshot, updated;
+        if (!Equals(Get(provider, "id"), "vinnytsiaoblenergo") || !Equals(Get(plan, "group"), group) ||
+            !Equals(Get(provider, "stale"), false) || !TryTimestamp(Get(root, "at"), out snapshot) ||
+            !TryTimestamp(Get(provider, "updated_at"), out updated) || updated <= utc.AddMinutes(-VinnytsiaFreshMinutes) ||
+            updated > utc.AddMinutes(5) || snapshot <= utc.AddMinutes(-VinnytsiaFreshMinutes) || snapshot > utc.AddMinutes(5))
+            return new ScheduleDay[2];
+
+        var date = Kyiv(utc).Date;
+        if (Kyiv(snapshot).Date != date) return new ScheduleDay[2];
+        var checkedAt = Kyiv(updated);
+        if (Equals(Get(plan, "class"), "emergency"))
+            return new[] { new ScheduleDay(date, Unknown, checkedAt, VinnytsiaSource, true), null };
+
+        return new[]
+        {
+            Equals(Get(plan, "plan_status"), "applies") ? ReadVinnytsiaDay(Get(plan, "today"), date, checkedAt) : null,
+            ReadVinnytsiaDay(Get(plan, "tomorrow"), date.AddDays(1), checkedAt)
+        };
+    }
+
+    private static bool TryTimestamp(object value, out DateTimeOffset timestamp)
+    {
+        return DateTimeOffset.TryParse(value as string, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out timestamp);
+    }
+
+    private static ScheduleDay ReadVinnytsiaDay(object value, DateTime date, DateTime checkedAt)
+    {
+        var intervals = value as object[];
+        // The feed uses empty lists for unpublished days as well as days without outages.
+        if (intervals == null || intervals.Length == 0) return null;
+
+        var cells = new string('+', 48).ToCharArray();
+        var slotTicks = TimeSpan.FromMinutes(30).Ticks;
+        foreach (var interval in intervals)
+        {
+            DateTimeOffset start, end;
+            if (!TryTimestamp(Get(interval, "start"), out start) || !TryTimestamp(Get(interval, "end"), out end)) return null;
+            var from = (Kyiv(start) - date).Ticks;
+            var until = (Kyiv(end) - date).Ticks;
+            if (from < 0 || until > TimeSpan.TicksPerDay || until <= from || from % slotTicks != 0 || until % slotTicks != 0)
+                return null;
+
+            char state;
+            switch (Get(interval, "kind") as string)
+            {
+                case "off": state = '-'; break;
+                case "maybe": state = '~'; break;
+                default: return null;
+            }
+            for (var slot = (int)(from / slotTicks); slot < until / slotTicks; slot++)
+            {
+                if (cells[slot] != '+' && cells[slot] != state) return null;
+                cells[slot] = state;
+            }
+        }
+        return new ScheduleDay(date, new string(cells), checkedAt, VinnytsiaSource);
+    }
+
     private static async Task<string> Download(string url)
     {
         try
@@ -253,9 +319,11 @@ internal static class Schedule
         if (selection.Region == RegionProfile.Chernivtsi)
             return await RefreshChernivtsi(int.Parse(selection.Group, CultureInfo.InvariantCulture), cached).ConfigureAwait(false);
 
-        var json = await Download(RegionalUrl).ConfigureAwait(false);
-        var now = Kyiv(DateTimeOffset.UtcNow);
-        if (json != null) return ParseRegional(json, selection, now);
+        var vinnytsia = selection.Region == RegionProfile.Vinnytsia;
+        var json = await Download(vinnytsia ? VinnytsiaUrl + selection.Group : RegionalUrl).ConfigureAwait(false);
+        var utc = DateTimeOffset.UtcNow;
+        var now = Kyiv(utc);
+        if (json != null) return vinnytsia ? ParseVinnytsia(json, selection.Group, utc) : ParseRegional(json, selection, now);
         // A failed fetch can reuse a recent reading. A successful response can withdraw a schedule.
         return new[] { Find(cached, now, 0), Find(cached, now, 1) };
     }
@@ -286,7 +354,8 @@ internal static class Schedule
     {
         var date = now.Date.AddDays(offset);
         return days == null ? null : Array.Find(days, day => day != null && day.Date == date &&
-            day.Checked.AddHours(day.Source == RegionalSource ? 2 : 24) > now && day.Checked <= now.AddMinutes(5));
+            day.Checked.AddMinutes(day.Source == VinnytsiaSource ? VinnytsiaFreshMinutes : day.Source == RegionalSource ? 120 : 1440) > now &&
+            day.Checked <= now.AddMinutes(5));
     }
 
     internal sealed class Indicator

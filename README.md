@@ -2,7 +2,7 @@
 
 Віджет графіків відключень для iPhone, Android і Windows.
 
-- **Windows 11:** [завантажити Faza.exe](https://github.com/andpzk/faza/releases/download/windows-v1.0.0/Faza.exe) · [інструкція](windows/README.md).
+- **Windows 11:** [завантажити Faza.exe](https://github.com/andpzk/faza/releases/download/windows-v1.0.4/Faza.exe) · [інструкція](windows/README.md).
 - **Android:** [завантажити Faza.apk](https://github.com/andpzk/faza/releases/latest/download/Faza.apk) · [інструкція](android/README.md).
 - **iPhone:** [встановити віджет у Scriptable](#встановити-один-раз).
 

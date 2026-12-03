@@ -7,12 +7,14 @@ internal sealed class RegionProfile
     internal static readonly RegionProfile Chernivtsi = new RegionProfile("chernivtsi", "Чернівці", GroupNumbers(12, ""));
     private static readonly string[] Subgroups = Enumerable.Range(1, 6)
         .SelectMany(i => new[] { i + ".1", i + ".2" }).ToArray();
+    internal static readonly RegionProfile Vinnytsia = new RegionProfile("vinnytsia", "Вінницька область");
 
     internal static readonly RegionProfile[] All =
     {
         Chernivtsi,
         new RegionProfile("kyiv", "Київ", GroupNumbers(60, "")),
         new RegionProfile("kiivska-oblast", "Київська область"),
+        Vinnytsia,
         new RegionProfile("dnipropetrovska-oblast", "Дніпропетровська область", GroupNumbers(18, ".1")),
         new RegionProfile("dnipro-dnem", "Дніпро · ДнЕМ", GroupNumbers(18, ".1")),
         new RegionProfile("dnipro-cek", "Дніпро · ЦЕК"),
