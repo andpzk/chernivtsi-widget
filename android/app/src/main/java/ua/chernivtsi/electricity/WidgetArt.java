@@ -15,6 +15,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.Locale;
 
 final class WidgetArt {
+    private static final String CITY_NAME = "Чернівці";
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT);
     private final Canvas canvas;
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -98,13 +99,13 @@ final class WidgetArt {
         text(model.smallHeadline, center, 71 - gap, 13, muted, false, Paint.Align.CENTER, 116);
         text(model.range.isEmpty() ? model.emptyRange : model.range, center, 94, design.ringTimeSize(),
                 ink, true, Paint.Align.CENTER, 125);
-        text("Фаза · " + model.group, center, 113 + gap, 13, muted, false, Paint.Align.CENTER, 110);
+        text(CITY_NAME + " · " + model.group, center, 113 + gap, 13, muted, false, Paint.Align.CENTER, 110);
         checked(model.check, center, 128 + 2 * gap, true);
     }
 
     private void wide(float width, Model model) {
         float x = 16, right = width - x, center = width / 2;
-        text("Фаза", x, 25, 14, ink, true, Paint.Align.LEFT, 140);
+        text(CITY_NAME, x, 25, 14, ink, true, Paint.Align.LEFT, 140);
         text(model.group + " група", x, 38, 10, muted, false, Paint.Align.LEFT, 140);
         badge(model, right, 25, false);
         checked(model.check, right, 38, false);
@@ -297,7 +298,7 @@ final class WidgetArt {
         }
 
         String accessibility(boolean wide) {
-            String label = "Фаза, група " + group + ". " + status + ". "
+            String label = CITY_NAME + ", група " + group + ". " + status + ". "
                     + (range.isEmpty() ? emptyRange : headline + " " + range) + ".";
             if (!check.isEmpty()) label += " Перевірено о " + check + ".";
             if (wide) label += tomorrow == null ? " Графіка на завтра ще немає." : " Графік на завтра опубліковано.";

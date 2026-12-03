@@ -3,6 +3,7 @@
 // Widget Parameter can override the group with a number from 1 to 12.
 const DEFAULT_GROUP = 12;
 const APP_NAME = "Фаза";
+const CITY_NAME = "Чернівці";
 const GLASS_STYLE = true;
 const OFFICIAL_URL = "https://oblenergo.cv.ua/shutdowns/";
 const FALLBACK_URL = "https://raw.githubusercontent.com/chaichuk/UA-power-outages-monitor/main/artifacts/chernivtsi.json";
@@ -875,7 +876,7 @@ function makeLockScreenWidget(data, group, now, error, family) {
     addLockScreenSchedule(widget, data, p, checked, ink, now);
     return widget;
   }
-  addText(widget, APP_NAME, 10, ink);
+  addText(widget, CITY_NAME, 10, ink);
   addText(widget, status, 13, ink, true);
   addText(widget, detail, 10, ink);
   if (checked) addText(widget, checked, 9, ink);
@@ -975,7 +976,7 @@ function makeWidget(data, group, now, error = "", settings = {}) {
     }
     addCenteredText(content, value, fontSize, ink, true).minimumScaleFactor = 0.55;
     content.addSpacer(2);
-    addCenteredText(content, `${APP_NAME} · ${group}`, 13, muted);
+    addCenteredText(content, `${CITY_NAME} · ${group}`, 13, muted);
     content.addSpacer(2);
     const checked = content.addStack();
     checked.addSpacer();
@@ -990,7 +991,7 @@ function makeWidget(data, group, now, error = "", settings = {}) {
   else widget.setPadding((clearMessage ? 16 : 12) - verticalInset, 16, 16 - verticalInset, 16);
   const header = widget.addStack();
   header.topAlignContent();
-  addText(header, small ? `${APP_NAME} · ${group}` : APP_NAME, small ? 12 : 14, ink, true);
+  addText(header, small ? `${CITY_NAME} · ${group}` : CITY_NAME, small ? 12 : 14, ink, true);
   header.addSpacer();
   if (view) addPowerBadge(header, view.state, statusColor);
   else if (!small) addText(header, p.date.slice(8) + "." + p.date.slice(5, 7), 11, muted);
